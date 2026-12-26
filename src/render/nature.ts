@@ -16,7 +16,7 @@ import {
   roundTreeLow,
   treeStump,
 } from './models';
-import { tileHeight } from './terrain-heights';
+import { isShore, shoreAt, tileHeight, waterShare, type GroundHeights } from './terrain-heights';
 
 const m = new Matrix4();
 const pos = new Vector3();
@@ -45,7 +45,7 @@ export class Nature {
   /** Bodendeko (Erzbrocken, Blumen, Gras), die unter Gebäuden und Bändern verschwindet. */
   private readonly ground: ChunkedInstances[] = [];
 
-  constructor(world: World, heights: Float32Array, material: Material) {
+  constructor(world: World, heights: GroundHeights, material: Material) {
     const { size, tiles, seed } = world;
     const chunks = world.chunksPerSide * world.chunksPerSide;
     const pines = new InstanceBuilder(chunks, false);
@@ -78,7 +78,12 @@ export class Nature {
         const i = y * size + x;
         const chunk = world.chunkOf(x, y);
         const r = (salt: number): number => hash3Float(x, y, seed + salt);
-        const h = tileHeight(heights, size, x, y);
+        const h = tileHeight(heights.corners, size, x, y);
+        // Am Ufer: genaue Höhe am Punkt; Blumen, Gras und Steine nicht ins Wasser setzen
+        const shore = isShore(heights, size, x, y);
+        const share = (px: number, pz: number): number => (shore ? waterShare(world, px, pz) : 0);
+        const at = (px: number, pz: number, min = -1): number =>
+          shore ? Math.max(min, shoreAt(heights, size, x, y, px, pz, share(px, pz))) : h;
         const t = tiles[i];
 
         if (t === TileType.Forest) {
@@ -87,8 +92,9 @@ export class Nature {
           const tx = x + 0.25 + r(3) * 0.5;
           const ty = y + 0.25 + r(4) * 0.5;
           const rot = r(5) * Math.PI * 2;
-          place(builder, chunk, tx, ty, h, scale, rot, undefined, i);
-          place(stumps, chunk, tx, ty, h, scale, rot, undefined, i);
+          const th = at(tx, ty, -0.12);
+          place(builder, chunk, tx, ty, th, scale, rot, undefined, i);
+          place(stumps, chunk, tx, ty, th, scale, rot, undefined, i);
         } else if (t === TileType.Deposit) {
           const def = DEPOSITS[world.resource[i] - 1];
           const purity = world.purity[i];
@@ -97,17 +103,9 @@ export class Nature {
             const isOre = k === 0 || r(20 + k) < 0.5;
             col.setHex(isOre ? PALETTE[def.oreColor] : PALETTE.stone);
             const scale = (0.55 + r(30 + k) * 0.5) * (0.8 + purity * 0.15);
-            place(
-              rocks,
-              chunk,
-              x + 0.2 + r(40 + k) * 0.6,
-              y + 0.2 + r(50 + k) * 0.6,
-              h,
-              scale,
-              r(60 + k) * 6.28,
-              col,
-              i,
-            );
+            const rx = x + 0.2 + r(40 + k) * 0.6;
+            const ry = y + 0.2 + r(50 + k) * 0.6;
+            place(rocks, chunk, rx, ry, at(rx, ry), scale, r(60 + k) * 6.28, col, i);
           }
         } else if (t === TileType.Rock) {
           if (r(6) < 0.25) {
@@ -115,32 +113,17 @@ export class Nature {
             place(rocks, chunk, x + 0.5, y + 0.5, h - 0.05, 0.8 + r(7) * 0.9, r(8) * 6.28, col);
           }
         } else if (t === TileType.Meadow) {
-          if (r(9) < RENDER_CONFIG.flowerDensity) {
+          const dry = (px: number, pz: number): boolean => share(px, pz) < 0.12;
+          const fx = x + 0.15 + r(11) * 0.7;
+          const fy = y + 0.15 + r(12) * 0.7;
+          if (r(9) < RENDER_CONFIG.flowerDensity && dry(fx, fy)) {
             col.setHex(FLOWER_COLORS[Math.floor(r(10) * FLOWER_COLORS.length)]);
-            place(
-              flowers,
-              chunk,
-              x + 0.15 + r(11) * 0.7,
-              y + 0.15 + r(12) * 0.7,
-              h,
-              0.9 + r(13) * 0.5,
-              r(14) * 6.28,
-              col,
-              i,
-            );
+            place(flowers, chunk, fx, fy, at(fx, fy), 0.9 + r(13) * 0.5, r(14) * 6.28, col, i);
           }
-          if (r(15) < RENDER_CONFIG.tuftDensity) {
-            place(
-              tufts,
-              chunk,
-              x + 0.1 + r(16) * 0.8,
-              y + 0.1 + r(17) * 0.8,
-              h,
-              0.8 + r(18) * 0.6,
-              r(19) * 6.28,
-              undefined,
-              i,
-            );
+          const gx = x + 0.1 + r(16) * 0.8;
+          const gy = y + 0.1 + r(17) * 0.8;
+          if (r(15) < RENDER_CONFIG.tuftDensity && dry(gx, gy)) {
+            place(tufts, chunk, gx, gy, at(gx, gy), 0.8 + r(18) * 0.6, r(19) * 6.28, undefined, i);
           }
         }
       }

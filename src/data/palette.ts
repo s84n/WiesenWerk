@@ -17,6 +17,7 @@ export const PALETTE = {
   waterBed: 0xd8c891,
   water: 0x4fc6c4,
   waterDeep: 0x2a9fb0,
+  ice: 0xdcecf4,
 
   // Natur
   leaf: 0x6fa84a,

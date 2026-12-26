@@ -5,6 +5,10 @@ import { DEPOSITS, TileType } from '../data/world';
 import { SimplexNoise } from '../sim/noise';
 import { deriveSeed, hash3Float } from '../sim/rng';
 import type { World } from '../sim/world';
+import { isShore, shoreAt, waterShare, type GroundHeights } from './terrain-heights';
+
+/** Uferfelder werden so oft unterteilt (je Richtung), damit die Wasserlinie rund verläuft. */
+const SHORE_STEPS = 3;
 
 const c = new Color();
 const c2 = new Color();
@@ -15,7 +19,7 @@ const c2 = new Color();
 export class Terrain {
   readonly group = new Group();
 
-  constructor(world: World, heights: Float32Array, material: Material) {
+  constructor(world: World, heights: GroundHeights, material: Material) {
     const block = RENDER_CONFIG.terrainBlockSize;
     const colors = computeTileColors(world);
     const blocks = world.size / block;
@@ -42,16 +46,6 @@ function computeTileColors(world: World): Float32Array {
   const variation = new SimplexNoise(deriveSeed(world.seed, 'render:meadow'));
   const out = new Float32Array(size * size * 3);
 
-  const nearWater = (x: number, y: number): boolean => {
-    for (let dy = -1; dy <= 1; dy++)
-      for (let dx = -1; dx <= 1; dx++) {
-        const nx = x + dx;
-        const ny = y + dy;
-        if (world.inBounds(nx, ny) && tiles[ny * size + nx] === TileType.Water) return true;
-      }
-    return false;
-  };
-
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const i = y * size + x;
@@ -59,8 +53,7 @@ function computeTileColors(world: World): Float32Array {
       const v = variation.fbm(x / 18, y / 18, 2);
       switch (t) {
         case TileType.Meadow:
-          if (nearWater(x, y)) c.setHex(PALETTE.sand);
-          else if (v > 0) c.setHex(PALETTE.meadow).lerp(c2.setHex(PALETTE.meadowLight), v);
+          if (v > 0) c.setHex(PALETTE.meadow).lerp(c2.setHex(PALETTE.meadowLight), v);
           else c.setHex(PALETTE.meadow).lerp(c2.setHex(PALETTE.meadowDark), -v);
           break;
         case TileType.Forest:
@@ -70,7 +63,8 @@ function computeTileColors(world: World): Float32Array {
           c.setHex(PALETTE[DEPOSITS[resource[i] - 1].groundColor]);
           break;
         case TileType.Water:
-          c.setHex(PALETTE.waterBed);
+          // an runden Ecken ragt ein Wasserfeld als Strand heraus
+          c.setHex(PALETTE.sand);
           break;
         default:
           c.setHex(PALETTE.rockDark).lerp(c2.setHex(PALETTE.rock), Math.min(1, relief[i] / 160));
@@ -87,7 +81,7 @@ function computeTileColors(world: World): Float32Array {
 
 function buildBlock(
   world: World,
-  heights: Float32Array,
+  heights: GroundHeights,
   colors: Float32Array,
   x0: number,
   y0: number,
@@ -95,14 +89,19 @@ function buildBlock(
 ): BufferGeometry {
   const { size } = world;
   const side = size + 1;
-  const vertCount = block * block * 6;
+  const shore = new Uint8Array(block * block);
+  let vertCount = 0;
+  for (let k = 0; k < shore.length; k++) {
+    shore[k] = isShore(heights, size, x0 + (k % block), y0 + Math.floor(k / block)) ? 1 : 0;
+    vertCount += shore[k] ? SHORE_STEPS * SHORE_STEPS * 6 : 6;
+  }
   const pos = new Float32Array(vertCount * 3);
   const col = new Float32Array(vertCount * 3);
   let p = 0;
 
   const put = (cx: number, cy: number, ti: number): void => {
     pos[p] = cx;
-    pos[p + 1] = heights[cy * side + cx];
+    pos[p + 1] = heights.corners[cy * side + cx];
     pos[p + 2] = cy;
     col[p] = colors[ti * 3];
     col[p + 1] = colors[ti * 3 + 1];
@@ -110,9 +109,52 @@ function buildBlock(
     p += 3;
   };
 
+  // Ufer: Höhe und Farbe folgen dem weichen Wasseranteil (Wiese → Sandstrand → Grund)
+  const sand = new Color(PALETTE.sand);
+  const bed = new Color(PALETTE.waterBed);
+  const ramp = (v: number, from: number, to: number): number => {
+    const t = Math.min(1, Math.max(0, (v - from) / (to - from)));
+    return t * t * (3 - 2 * t);
+  };
+  const putShore = (x: number, y: number, i: number, j: number): void => {
+    const px = x + i / SHORE_STEPS;
+    const pz = y + j / SHORE_STEPS;
+    const share = waterShare(world, px, pz);
+    // Auf den Feldecken exakt die gemeinsamen Eckhöhen (sonst Haarrisse zu groben Nachbarn)
+    const corner = i % SHORE_STEPS === 0 && j % SHORE_STEPS === 0;
+    pos[p] = px;
+    pos[p + 1] = corner
+      ? heights.corners[Math.round(pz) * side + Math.round(px)]
+      : shoreAt(heights, size, x, y, px, pz, share);
+    pos[p + 2] = pz;
+    const ti = (y * size + x) * 3;
+    // Breite des Strands schwankt leicht
+    const wide = 0.03 + hash3Float(Math.round(px * 1.5), Math.round(pz * 1.5), world.seed) * 0.07;
+    c.setRGB(colors[ti], colors[ti + 1], colors[ti + 2]);
+    c.lerp(sand, ramp(share, wide, wide + 0.12)).lerp(bed, ramp(share, 0.5, 0.8));
+    col[p] = c.r;
+    col[p + 1] = c.g;
+    col[p + 2] = c.b;
+    p += 3;
+  };
+
   for (let y = y0; y < y0 + block; y++) {
     for (let x = x0; x < x0 + block; x++) {
       const ti = y * size + x;
+      if (shore[(y - y0) * block + x - x0]) {
+        for (let j = 0; j < SHORE_STEPS; j++) {
+          for (let i = 0; i < SHORE_STEPS; i++) {
+            const flip = (x + y + i + j) & 1;
+            putShore(x, y, i, j);
+            putShore(x, y, i, j + 1);
+            putShore(x, y, i + 1, flip ? j : j + 1);
+            putShore(x, y, flip ? i + 1 : i, j);
+            putShore(x, y, flip ? i : i + 1, j + 1);
+            putShore(x, y, i + 1, flip ? j + 1 : j);
+          }
+        }
+        continue;
+      }
       // Diagonale je nach Feld wechseln, damit kein sichtbares Muster entsteht
       if ((x + y) & 1) {
         put(x, y, ti);

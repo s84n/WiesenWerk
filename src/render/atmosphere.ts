@@ -198,6 +198,7 @@ export class Atmosphere {
     uSpring: { value: 0 },
     uAutumn: { value: 0 },
     uWinter: { value: 0 },
+    uIce: { value: new Color(PALETTE.ice) },
     uView: { value: 30 },
   };
   /** Jahreszeit (fortlaufend 0..4) und Anteile Frühling, Sommer, Herbst, Winter. */
@@ -385,7 +386,7 @@ ${NOISE}
     mat.needsUpdate = true;
   }
 
-  /** Wasser: sanfte Wellenbänder und funkelnde Lichtreflexe. */
+  /** Wasser: sanfte Wellenbänder und funkelnde Lichtreflexe, im Winter eine Eisdecke. */
   patchWater(mat: MeshLambertMaterial): void {
     mat.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
       Object.assign(shader.uniforms, this.u);
@@ -396,7 +397,7 @@ ${NOISE}
           '#include <project_vertex>\n  vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
         );
       shader.fragmentShader =
-        `uniform float uTime; uniform float uSun; uniform float uGlow;\nvarying vec3 vWPos;\n${NOISE}\n` +
+        `uniform float uTime; uniform float uSun; uniform float uGlow; uniform float uWinter; uniform vec3 uIce;\nvarying vec3 vWPos;\n${NOISE}\n` +
         shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',
           /* glsl */ `#include <emissivemap_fragment>
@@ -404,9 +405,21 @@ ${NOISE}
     vec2 p = vWPos.xz;
     float w = sin(p.x * 0.9 + uTime * 0.8 + wwNoise(p * 0.3) * 3.0) * sin(p.y * 0.7 - uTime * 0.6);
     diffuseColor.rgb *= 0.93 + 0.08 * w;
+    // Winter: Eis wächst in Schollen zu, einzelne Stellen bleiben offen; feine helle Risse
+    float ice = 0.0;
+    if (uWinter > 0.001) {
+      float n = wwNoise(p * 0.35 + 5.0) * 0.7 + wwNoise(p * 1.3) * 0.3;
+      ice = smoothstep(0.0, 0.12, uWinter * 0.86 - n);
+      vec2 warp = p + (wwNoise(p * 1.1) - 0.5) * 1.6;
+      float crack = 1.0 - smoothstep(0.0, 0.035, abs(wwNoise(warp * 0.55 + 20.0) - 0.5));
+      float frost = wwNoise(p * 0.9 + 40.0);
+      vec3 sheet = uIce * (0.86 + 0.16 * frost) + crack * 0.10;
+      diffuseColor.rgb = mix(diffuseColor.rgb, sheet, ice);
+      diffuseColor.a = mix(diffuseColor.a, 0.93, ice);
+    }
     float s = wwNoise(p * 2.2 + vec2(uTime * 0.5, -uTime * 0.35));
     float spark = pow(max(0.0, s - 0.55) / 0.45, 6.0);
-    totalEmissiveRadiance += vec3(1.0, 0.96, 0.85) * spark * (0.55 * uSun + 0.25 * uGlow);
+    totalEmissiveRadiance += vec3(1.0, 0.96, 0.85) * spark * (0.55 * uSun + 0.25 * uGlow) * (1.0 - ice);
   }`,
         );
     };
