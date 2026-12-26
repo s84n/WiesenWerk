@@ -107,3 +107,29 @@ export function blueprintCost(bp: Blueprint): ItemAmount[] {
     for (const c of BUILDING_COSTS[e.building]) sum.set(c.item, (sum.get(c.item) ?? 0) + c.amount);
   return [...sum].map(([item, amount]) => ({ item, amount }));
 }
+
+/** Prüft eine gespeicherte Blaupause (fremde oder beschädigte Daten → `null`). */
+export function parseBlueprint(raw: unknown): Blueprint | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { w, h, entries } = raw as Partial<Blueprint>;
+  const int = (v: unknown, min: number, max: number): v is number =>
+    Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+  if (!int(w, 1, 2048) || !int(h, 1, 2048) || !Array.isArray(entries) || entries.length === 0)
+    return null;
+  const out: BlueprintEntry[] = [];
+  for (const e of entries as unknown[]) {
+    if (typeof e !== 'object' || e === null) return null;
+    const { building, dx, dy, rot, recipe } = e as BlueprintEntry;
+    if (
+      !int(building, 0, BUILDINGS.length - 1) ||
+      BUILDINGS[building].unique ||
+      !int(dx, 0, w - 1) ||
+      !int(dy, 0, h - 1) ||
+      !int(rot, 0, 3) ||
+      !int(recipe, -1, 9999)
+    )
+      return null;
+    out.push({ building, dx, dy, rot, recipe });
+  }
+  return { w, h, entries: out };
+}

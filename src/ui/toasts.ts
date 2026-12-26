@@ -9,6 +9,7 @@ import type { SimEvent } from '../sim/events';
 import { PlaceResult } from '../sim/placement';
 import type { Simulation } from '../sim/simulation';
 import { amountsText, el, hex, itemName } from './dom';
+import { villageBonus, villageName } from './wishes-panel';
 
 const MESSAGE_MS = 2600;
 const MAX_MESSAGES = 3;
@@ -58,6 +59,10 @@ export class Toasts {
             : TEXTS.landmark.stageDone(TEXTS.landmark.stages[done.key]),
           true,
         );
+      } else if (e.type === 'wishFulfilled') {
+        if (e.level >= 0)
+          this.message(TEXTS.village.levelUp(villageName(e.level), villageBonus(e.level)), true);
+        else this.message(TEXTS.village.thanks(amountsText([e])));
       } else if (e.type === 'chapterCompleted') {
         this.message(
           TEXTS.goals.chapterDone(
@@ -114,6 +119,8 @@ export class Toasts {
         return TEXTS.messages.needsWater;
       case PlaceResult.NeedsBelt:
         return TEXTS.messages.needsBelt;
+      case PlaceResult.Limit:
+        return TEXTS.messages.dispenserLimit(sim.research.dispenserLimit);
       case PlaceResult.Cost: {
         const missing = BUILDING_COSTS[type]
           .map((c) => ({ item: c.item, amount: c.amount - sim.inventory.get(c.item) }))

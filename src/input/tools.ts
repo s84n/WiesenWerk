@@ -38,7 +38,9 @@ export class ToolController {
   onChange: () => void = () => {};
   /** Kurze Meldung an den Spieler (wird von außen gesetzt). */
   onMessage: (text: string) => void = () => {};
-  /** Zuletzt kopierte Blaupause (gilt für das ganze Spiel, auch nach dem Laden). */
+  /** Neue Blaupause kopiert oder gedreht (zum Merken über das Neuladen hinaus). */
+  onBlueprint: (bp: Blueprint) => void = () => {};
+  /** Zuletzt kopierte Blaupause (gilt für alle Welten, bleibt im Browser gespeichert). */
   blueprint: Blueprint | null = null;
   private pastePlacements: BlueprintPlacement[] = [];
 
@@ -417,25 +419,59 @@ export class ToolController {
   }
 
   private readonly onPointerMove = (e: PointerEvent): void => {
-    const r = this.canvas.getBoundingClientRect();
-    this.ndcX = ((e.clientX - r.left) / r.width) * 2 - 1;
-    this.ndcY = -((e.clientY - r.top) / r.height) * 2 + 1;
-    this.inside = true;
+    // Finger behandelt die Touch-Steuerung (`touch.ts`)
+    if (e.pointerType !== 'touch') this.pointAt(e.clientX, e.clientY);
   };
+
+  /** Zeiger (Maus oder Finger) auf einen Bildschirmpunkt setzen. */
+  pointAt(clientX: number, clientY: number): void {
+    const r = this.canvas.getBoundingClientRect();
+    this.ndcX = ((clientX - r.left) / r.width) * 2 - 1;
+    this.ndcY = -((clientY - r.top) / r.height) * 2 + 1;
+    this.inside = true;
+  }
+
+  /** Werkzeuge, bei denen gezogen wird (Bänder, Wege, Abriss- und Kopierrahmen). */
+  get dragsWithPointer(): boolean {
+    return !this.suspended && (this.isLine || this.mode === 'demolish' || this.mode === 'copy');
+  }
+
+  /** Liegt unter dem Zeiger etwas, das von Hand abgebaut werden kann? */
+  canHarvestHere(): boolean {
+    return !this.suspended && this.mode === 'select' && this.pickHarvestTile(this.getSim()) >= 0;
+  }
+
+  /** Angefangenes Ziehen verwerfen, ohne etwas zu bauen (Werkzeug bleibt gewählt). */
+  abort(): void {
+    this.leftDown = false;
+  }
+
+  /** Dreht das gewählte Gebäude, die Blaupause bzw. wechselt die Ecke beim Ziehen. */
+  rotate(back = false): void {
+    if (this.mode === 'build') {
+      if (this.isLine && this.leftDown) this.beltAxis = this.beltAxis === 'x' ? 'y' : 'x';
+      else this.rot = (this.rot + (back ? 3 : 1)) % 4;
+    } else if (this.mode === 'paste' && this.blueprint) {
+      const turns = back ? 3 : 1;
+      for (let k = 0; k < turns; k++) this.blueprint = rotateBlueprint(this.blueprint);
+    }
+  }
 
   /** Fotomodus: keine Werkzeuge (Klicks und Tasten bauen oder wählen nichts). */
   suspended = false;
 
   private readonly onPointerDown = (e: PointerEvent): void => {
-    if (this.suspended) return;
+    // Rechte Maustaste: Klick bricht ab, Ziehen verschiebt die Karte (`controls.ts`)
+    if (e.pointerType === 'touch' || e.button !== 0) return;
     this.onPointerMove(e);
-    if (e.button === 2) {
-      this.cancel();
-      return;
-    }
-    if (e.button !== 0) return;
+    this.press();
+  };
+
+  /** Zeiger gedrückt: bauen, auswählen, abbauen oder Ziehen beginnen. */
+  press(): void {
+    if (this.suspended) return;
     const sim = this.getSim();
-    this.updateHover();
+    this.update(0); // Bauplatz und Vorschau zum aktuellen Zeiger
     if (this.hoverX < 0) return;
 
     if (this.isLine) {
@@ -473,10 +509,16 @@ export class ToolController {
         this.select(sim.buildingAt(this.hoverX, this.hoverY));
       }
     }
-  };
+  }
 
   private readonly onPointerUp = (e: PointerEvent): void => {
-    if (e.button !== 0 || !this.leftDown) return;
+    if (e.pointerType !== 'touch' && e.button === 0) this.release();
+  };
+
+  /** Zeiger losgelassen: gezogenes Band bauen, Rahmen abreißen oder kopieren. */
+  release(): void {
+    if (!this.leftDown) return;
+    this.update(0);
     this.leftDown = false;
     const sim = this.getSim();
     if (this.isLine) {
@@ -492,6 +534,7 @@ export class ToolController {
         return;
       }
       this.blueprint = bp;
+      this.onBlueprint(bp);
       this.onMessage(TEXTS.build.copied(bp.entries.length));
       this.startPaste();
     } else if (this.mode === 'demolish' && this.hoverX >= 0) {
@@ -503,18 +546,14 @@ export class ToolController {
         y1: this.hoverY,
       });
     }
-  };
+  }
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     if (this.suspended) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.repeat) return;
-    if (e.code === 'KeyR' && this.mode === 'build') {
-      if (this.isLine && this.leftDown) this.beltAxis = this.beltAxis === 'x' ? 'y' : 'x';
-      else this.rot = (this.rot + (e.shiftKey ? 3 : 1)) % 4;
-    } else if (e.code === 'KeyR' && this.mode === 'paste' && this.blueprint) {
-      const turns = e.shiftKey ? 3 : 1;
-      for (let k = 0; k < turns; k++) this.blueprint = rotateBlueprint(this.blueprint);
+    if (e.code === 'KeyR') {
+      this.rotate(e.shiftKey);
     } else if (e.code === 'KeyV' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       this.startPaste();

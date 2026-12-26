@@ -314,6 +314,7 @@ export class GameRenderer {
         case 'researched':
         case 'upgraded':
         case 'chapterCompleted':
+        case 'wishFulfilled':
           this.effects.sparkle(this.rig.x, this.rig.z);
           break;
         case 'buildingUpgraded':

@@ -1,3 +1,5 @@
+import type { ItemKey } from './items';
+
 /**
  * Technische Grundwerte des Spiels. Balancing-Zahlen (Rezepte, Kosten, ...) kommen
  * in eigene Datendateien, sobald die jeweilige Phase sie braucht.
@@ -229,15 +231,21 @@ export const WEATHER_CONFIG = {
 } as const;
 
 /** Dorf rund um die Zentrale (rein optisch): wächst mit der Zahl der Gebäude. */
+export const HUD_CONFIG = {
+  /** So viele Waren passen angeheftet in die Kopfzeile. */
+  maxPins: 6,
+  defaultPins: ['wood', 'stone', 'copperOre', 'copperIngot', 'plank'],
+} as const satisfies { maxPins: number; defaultPins: readonly ItemKey[] };
+
 export const VILLAGE_CONFIG = {
   /** Je so viele Gebäude (ohne Bänder, Masten, Deko) zieht eine Familie ein. */
   buildingsPerHouse: 3,
-  maxHouses: 28,
+  maxHouses: 48,
   /** Je so viele gebackene Kuchen zieht zusätzlich eine Familie ein. */
   cakesPerHouse: 10,
   /** Häuser stehen in diesem Abstand (Felder) um die Zentrale. */
   minDistance: 3,
-  maxDistance: 18,
+  maxDistance: 24,
   /** Neuberechnung nach Bauänderungen höchstens so oft (ms). */
   refreshMs: 500,
 } as const;

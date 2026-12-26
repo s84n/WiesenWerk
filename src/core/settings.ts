@@ -1,4 +1,5 @@
-import { QUALITIES, type Quality } from '../data/config';
+import { HUD_CONFIG, QUALITIES, type Quality } from '../data/config';
+import { ITEM_ID, type ItemKey } from '../data/items';
 
 const KEY = 'wiesenwerk-einstellungen';
 
@@ -14,6 +15,12 @@ export interface Settings {
   soundVolume: number;
   musicVolume: number;
   muted: boolean;
+  /** Waren in der Kopfzeile (angeheftet im Vorratsfenster). */
+  pinned: readonly ItemKey[];
+  /** Aufgabenliste zeigt alle Aufgaben des Kapitels statt nur der aktuellen. */
+  goalsExpanded: boolean;
+  /** Karte der Dorfwünsche aufgeklappt. */
+  wishesOpen: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -24,6 +31,9 @@ const DEFAULTS: Settings = {
   soundVolume: 0.7,
   musicVolume: 0.5,
   muted: false,
+  pinned: HUD_CONFIG.defaultPins,
+  goalsExpanded: false,
+  wishesOpen: true,
 };
 
 /**
@@ -49,6 +59,9 @@ export class SettingsStore {
     if (!QUALITIES.includes(v.quality)) v.quality = DEFAULTS.quality;
     v.soundVolume = clamp01(v.soundVolume);
     v.musicVolume = clamp01(v.musicVolume);
+    v.pinned = Array.isArray(v.pinned)
+      ? [...new Set(v.pinned)].filter((k) => k in ITEM_ID).slice(0, HUD_CONFIG.maxPins)
+      : DEFAULTS.pinned;
     this.value = v;
   }
 

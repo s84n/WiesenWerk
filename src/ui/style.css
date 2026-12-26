@@ -76,6 +76,8 @@ body {
   position: fixed;
   inset: 0;
   display: block;
+  /* Finger steuern Karte und Werkzeuge, nicht das Scrollen der Seite */
+  touch-action: none;
 }
 
 #ui {
@@ -366,7 +368,7 @@ body {
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: calc(100vw - 680px);
+  max-width: calc(100vw - 640px);
   display: flex;
   align-items: center;
   /* Keine Fläche dahinter: jede Menge ist ein eigener Aufkleber */
@@ -688,16 +690,16 @@ body {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  min-height: 126px;
-  padding: 16px 12px 14px;
+  min-height: 90px;
+  padding: 12px 12px 10px;
 }
 
 .build-actions {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 8px;
-  padding: 14px 12px 14px 12px;
+  gap: 6px;
+  padding: 10px 12px;
   border-left: var(--line-thin) dashed var(--ink-faint);
 }
 
@@ -737,7 +739,7 @@ body {
 .build-entry {
   position: relative;
   min-width: 86px;
-  padding: 0 4px 6px;
+  padding: 0 4px 3px;
   font: inherit;
   color: var(--ink);
   background: var(--paper);
@@ -759,8 +761,8 @@ body {
 .build-entry::before {
   content: '';
   align-self: stretch;
-  height: 9px;
-  margin: 0 -4px 2px;
+  height: 6px;
+  margin: 0 -4px 0;
   background: var(--cat, var(--paper-dim));
   border-bottom: var(--line-thin) solid var(--ink);
   border-radius: 9px 9px 0 0;
@@ -783,8 +785,8 @@ body {
 }
 
 .build-icon {
-  width: 54px;
-  height: 54px;
+  width: 38px;
+  height: 38px;
 }
 
 .build-name {
@@ -846,7 +848,7 @@ body {
 /* ---------- Meldungen als Sprechblasen ---------- */
 .toast-stack {
   position: absolute;
-  bottom: 260px;
+  bottom: 215px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -2145,6 +2147,260 @@ body {
   color: var(--ink);
   cursor: pointer;
   box-shadow: var(--drop-small);
+}
+
+/* Kompakt: nur die aktuelle Aufgabe, der Rest auf Knopfdruck */
+.goals-panel.compact .goal:not(.current),
+.goals-panel.compact .goals-chapter,
+.goals-panel.compact .goals-reward {
+  display: none;
+}
+
+.goals-panel.compact .goal.current {
+  border-top: none;
+  font-size: 0.92rem;
+}
+
+.goals-more {
+  display: block;
+  width: 100%;
+  padding: 4px 12px 8px;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-align: left;
+  text-decoration: underline;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.goals-more:hover {
+  color: var(--ink);
+}
+
+/* ---------- Dorfwünsche ---------- */
+.wishes-head {
+  width: 100%;
+  padding: 7px 12px;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: var(--rose);
+  border: none;
+  border-bottom: var(--line) solid var(--ink);
+  cursor: pointer;
+}
+
+.wishes-head .goals-title {
+  font-size: 0.92rem;
+}
+
+.wishes-panel.closed .wishes-list {
+  display: none;
+}
+
+.wishes-panel.closed .wishes-head {
+  border-bottom: none;
+}
+
+.wishes-list {
+  padding: 4px 10px 8px;
+}
+
+.wish {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+}
+
+.wish + .wish {
+  border-top: var(--line-thin) dashed var(--ink-faint);
+}
+
+.item-icon.image.wish-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.wish-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.wish-name {
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.wish-reason {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.wish-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.wish-bar {
+  flex: 1;
+  height: 7px;
+  overflow: hidden;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+}
+
+.wish-fill {
+  height: 100%;
+  background: var(--meadow);
+}
+
+.wish-stock {
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wish .button.small {
+  padding: 0.3em 0.6em;
+  font-size: 0.76rem;
+}
+
+.wish-swap,
+.pin-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.wish-swap:hover,
+.pin-button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--paper-warm);
+}
+
+/* ---------- Anheften, Ausgabestellen-Zähler, Touch ---------- */
+.pin-button {
+  width: 32px;
+  height: 32px;
+}
+
+.pin-button.on {
+  color: var(--ink);
+  background: var(--sun);
+  border: var(--line-thin) solid var(--ink);
+}
+
+.pin-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.build-count {
+  position: absolute;
+  top: 10px;
+  left: 4px;
+  padding: 0 5px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+}
+
+.mode-buttons {
+  display: none;
+  gap: 8px;
+}
+
+#ui.touch .mode-buttons.active {
+  display: flex;
+}
+
+/* Der Hinweis nennt Tasten und Rechtsklick, beides gibt es mit Fingern nicht */
+#ui.touch .mode-hint {
+  display: none !important;
+}
+
+#ui.touch .button.small {
+  min-height: 40px;
+}
+
+#ui.touch .wish-swap,
+#ui.touch .pin-button {
+  width: 40px;
+  height: 40px;
+}
+
+/* Schmale Bildschirme (Tablet): Bauleiste scrollt seitlich, Tasten-Hinweis entfällt */
+@media (max-width: 1180px) {
+  .build-bar,
+  .build-card {
+    max-width: 100%;
+  }
+
+  .build-list,
+  .build-tabs {
+    overflow-x: auto;
+  }
+
+  .build-list {
+    scrollbar-width: none;
+  }
+
+  /* angehobene Karten würden beim Scrollen oben abgeschnitten */
+  .build-entry:hover,
+  .build-entry.selected {
+    transform: none;
+    box-shadow: var(--drop);
+  }
+
+  /* Vorrat zwischen Titelkarte und den Knöpfen oben rechts */
+  .hud {
+    left: 240px;
+    right: 405px;
+    width: auto;
+    max-width: none;
+    justify-content: center;
+    transform: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .minimap {
+    display: none;
+  }
+
+  .build-wrap {
+    right: 18px;
+  }
+
+  .mode-hint {
+    display: none !important;
+  }
+
+  .hud {
+    top: 112px;
+    left: 320px;
+    right: 18px;
+  }
 }
 
 /* ---------- Fotomodus ---------- */

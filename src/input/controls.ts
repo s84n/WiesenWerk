@@ -6,7 +6,12 @@ export interface HotkeyHandlers {
   togglePause(): void;
   togglePowerView(): void;
   toggleBottlenecks(): void;
+  /** Rechtsklick ohne Ziehen. */
+  cancel(): void;
 }
+
+/** Ab so vielen Pixeln verschiebt die rechte Maustaste die Karte statt abzubrechen. */
+const RIGHT_DRAG_PX = 5;
 
 const PAN_KEYS: Readonly<Record<string, readonly [number, number]>> = {
   KeyW: [0, 1],
@@ -25,7 +30,11 @@ const PAN_CODES = Object.keys(PAN_KEYS);
  */
 export class InputController {
   private readonly pressed = new Set<string>();
-  private middleDown = false;
+  /** Taste, die gerade die Karte verschiebt (1 = Mitte, 2 = rechts, −1 = keine). */
+  private dragButton = -1;
+  private downX = 0;
+  private downY = 0;
+  private moved = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -97,23 +106,31 @@ export class InputController {
   };
 
   private readonly onPointerDown = (e: PointerEvent): void => {
-    if (e.button !== 1) return;
+    if (e.pointerType === 'touch' || (e.button !== 1 && e.button !== 2)) return;
     e.preventDefault(); // verhindert das Auto-Scrollen des Browsers
-    this.middleDown = true;
+    this.dragButton = e.button;
+    this.downX = e.clientX;
+    this.downY = e.clientY;
+    this.moved = e.button === 1;
     const [x, y] = this.ndc(e);
     this.rig.dragStart(x, y);
   };
 
   private readonly onPointerMove = (e: PointerEvent): void => {
-    if (!this.middleDown) return;
+    if (this.dragButton < 0) return;
+    if (!this.moved) {
+      if (Math.hypot(e.clientX - this.downX, e.clientY - this.downY) < RIGHT_DRAG_PX) return;
+      this.moved = true;
+    }
     const [x, y] = this.ndc(e);
     this.rig.dragMove(x, y);
   };
 
   private readonly onPointerUp = (e: PointerEvent): void => {
-    if (e.button !== 1) return;
-    this.middleDown = false;
+    if (this.dragButton < 0 || e.button !== this.dragButton) return;
+    this.dragButton = -1;
     this.rig.dragEnd();
+    if (!this.moved) this.hotkeys.cancel();
   };
 
   private ndc(e: MouseEvent): [number, number] {

@@ -34,6 +34,8 @@ export const MACHINES = {
   extractorBuffer: 50,
   /** Ausgabestelle: so viele Items liegen fertig am Ausgang bereit. */
   dispenserBuffer: 2,
+  /** So viele Ausgabestellen darf es ohne Forschung geben (mehr über `dispenserLimit` im Baum). */
+  dispenserLimit: 3,
   /** Glättung der angezeigten Auslastung (Anteil pro Tick). */
   utilizationSmoothing: 0.005,
   /** Ein Problem wird erst nach so vielen Ticks als Symbol angezeigt. */

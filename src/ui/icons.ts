@@ -15,6 +15,8 @@ const PATHS = {
   menu: '<path d="M5 7h14 M5 12h14 M5 17h14"/>',
   close: '<path d="M6 6l12 12 M18 6L6 18"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  swap: '<path d="M4 9a8 8 0 0 1 14-3l2 2 M20 3v5h-5 M20 15a8 8 0 0 1-14 3l-2-2 M4 21v-5h5"/>',
+  pin: '<path d="M9 3h6l-1 7 4 4H6l4-4z M12 14v7"/>',
   gauge: '<path d="M4 17a8 8 0 1 1 16 0 M12 17l4-5 M4 17h16"/>',
   // Jahreszeiten
   blossom:

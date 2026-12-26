@@ -17,6 +17,7 @@ import { PlaceResult, checkPlacement } from './placement';
 import { ResearchSystem } from './research';
 import { StatsSystem } from './stats';
 import { TreeSystem } from './trees';
+import { VillageSystem } from './village';
 import type { World } from './world';
 
 /**
@@ -36,6 +37,7 @@ export class Simulation {
   readonly research: ResearchSystem;
   readonly landmark: LandmarkSystem;
   readonly cozy: CozySystem;
+  readonly village: VillageSystem;
   readonly stats = new StatsSystem();
   readonly goals = new GoalSystem();
   /**
@@ -74,6 +76,7 @@ export class Simulation {
     this.machines.setLandmark(this.landmark);
     this.cozy = new CozySystem(world, this.buildings);
     this.machines.setCozy(this.cozy);
+    this.village = new VillageSystem(world.seed, this.inventory, this.research, this.stats);
     this.inventory.refund(toAmounts(START_INVENTORY));
     this.inventory.flowIn.fill(0); // Startvorrat ist kein Zufluss
   }
@@ -104,7 +107,7 @@ export class Simulation {
 
   /**
    * Ein Simulationsschritt. Reihenfolge: Befehle → Strom → Abbau und Maschinen → Logistik
-   * (Verteiler, Lager …) → Bänder → Bäume → Statistik und Aufgaben.
+   * (Verteiler, Lager …) → Bänder → Bäume → Statistik, Aufgaben und Dorfwünsche.
    */
   step(): void {
     this.flushCommands();
@@ -116,6 +119,7 @@ export class Simulation {
     this.trees.update(this.tick, this.onRegrow);
     this.stats.tick(this.tick, this.inventory);
     this.goals.update(this, this.tick, this.onGoal, this.onChapter);
+    this.village.update(this.tick, this.goals.chapter);
   }
 
   /** Übergabe vom Band an ein Gebäude (je nach Art an Maschinen oder Logistik). */
@@ -214,6 +218,22 @@ export class Simulation {
         break;
       case 'contributeLandmark':
         this.landmark.contribute();
+        break;
+      case 'fulfillWish': {
+        const before = this.village.level;
+        const wish = this.village.fulfill(cmd.slot);
+        if (!wish) break;
+        const level = this.village.level;
+        this.events.push({
+          type: 'wishFulfilled',
+          item: wish.item,
+          amount: wish.amount,
+          level: level > before ? level : -1,
+        });
+        break;
+      }
+      case 'swapWish':
+        this.village.swap(cmd.slot);
         break;
     }
   }

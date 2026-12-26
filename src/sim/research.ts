@@ -1,4 +1,4 @@
-import { POWER } from '../data/balance';
+import { MACHINES, POWER } from '../data/balance';
 import { BUILDINGS, BUILDING_ID } from '../data/buildings';
 import { LANDMARK_STAGES } from '../data/landmark';
 import { RECIPES } from '../data/recipes';
@@ -10,6 +10,7 @@ import {
   UPGRADE_ID,
   upgradeCost,
 } from '../data/research';
+import { WISH_CONFIG } from '../data/village';
 import type { Inventory } from './inventory';
 
 const SCALE = POWER.scale;
@@ -27,6 +28,8 @@ export class ResearchSystem {
   crafterUpgrade = false;
   /** Stufe 3 für Abbau und Fertigung erforscht. */
   level3 = false;
+  /** So viele Ausgabestellen dürfen stehen (bestehende bleiben immer). */
+  dispenserLimit: number = MACHINES.dispenserLimit;
   /** Tempo-Faktoren in Tausendsteln (1000 = 100 %). */
   crafterSpeed: number = SCALE;
   extractorSpeed: number = SCALE;
@@ -37,6 +40,8 @@ export class ResearchSystem {
   doneCount = 0;
   /** Fertige Abschnitte des Uhrturms (ihre Belohnungen fließen in Freischaltungen und Tempo ein). */
   private landmarkStage = 0;
+  /** Dorfstufe (erfüllte Dorfwünsche): kleiner Tempo-Bonus. */
+  private villageLevel = 0;
 
   constructor(private readonly inventory: Inventory) {
     this.recompute();
@@ -96,6 +101,12 @@ export class ResearchSystem {
     this.recompute();
   }
 
+  setVillageLevel(level: number): void {
+    if (level === this.villageLevel) return;
+    this.villageLevel = level;
+    this.recompute();
+  }
+
   doneKeys(): string[] {
     return RESEARCH.filter((_, i) => this.done[i]).map((r) => r.key);
   }
@@ -114,6 +125,7 @@ export class ResearchSystem {
     this.extractorUpgrade = false;
     this.crafterUpgrade = false;
     this.level3 = false;
+    this.dispenserLimit = MACHINES.dispenserLimit;
     this.doneCount = 0;
     RESEARCH.forEach((r, i) => {
       if (!this.done[i]) return;
@@ -126,9 +138,12 @@ export class ResearchSystem {
       if (r.extractorUpgrade) this.extractorUpgrade = true;
       if (r.crafterUpgrade) this.crafterUpgrade = true;
       if (r.level3) this.level3 = true;
+      this.dispenserLimit = Math.max(this.dispenserLimit, r.dispenserLimit ?? 0);
     });
-    let crafterBonus = 0;
-    let extractorBonus = 0;
+    const village =
+      Math.min(this.villageLevel, WISH_CONFIG.bonusLevels) * WISH_CONFIG.bonusPerLevel;
+    let crafterBonus = village;
+    let extractorBonus = village;
     for (let k = 0; k < Math.min(this.landmarkStage, LANDMARK_STAGES.length); k++) {
       const r = LANDMARK_STAGES[k].reward;
       for (const key of r.buildings ?? []) this.buildingUnlocked[BUILDING_ID[key]] = 1;

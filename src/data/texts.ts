@@ -183,7 +183,7 @@ export const TEXTS = {
     dispenser: {
       name: 'Ausgabestelle',
       description:
-        'Gegenstück zum Depot: Legt ein gewähltes Item aus dem Vorrat aufs Band (60 pro Minute). So kommt z. B. Holz aus dem Vorrat zur Werkstatt.',
+        'Gegenstück zum Depot: Legt ein gewähltes Item aus dem Vorrat aufs Band (60 pro Minute). So kommt z. B. Holz aus dem Vorrat zur Werkstatt. Anfangs sind 3 erlaubt, mehr per Forschung (Lagerhaltung, Lagerwirtschaft, Logistik III).',
     },
     clockTower: {
       name: 'Uhrturm',
@@ -310,6 +310,8 @@ export const TEXTS = {
     extractorUpgrade: 'Bergwerk und Holzfäller Stufe 2',
     crafterUpgrade: 'Maschinen Stufe 2',
     level3: 'Stufe 3 für Abbau und Maschinen',
+    dispenserLimit: (n: number) =>
+      Number.isFinite(n) ? `bis zu ${n} Ausgabestellen` : 'beliebig viele Ausgabestellen',
     researched: (name: string) => `Erforscht: ${name}`,
     upgraded: (name: string, level: number) => `${name}: jetzt Stufe ${level}`,
     nodes: {
@@ -419,7 +421,10 @@ export const TEXTS = {
   inventory: {
     title: 'Vorrat',
     tooltip: 'Vorrat: alle Items (Klick auf die Mengen oben öffnet ihn auch)',
-    hint: 'Oben stehen nur Items, die du schon hast. Hier siehst du alle – und woher sie kommen.',
+    hint: 'Alle Waren und woher sie kommen. Mit der Nadel heftest du bis zu 6 davon oben in die Kopfzeile.',
+    pin: 'In die Kopfzeile heften',
+    unpin: 'Aus der Kopfzeile lösen',
+    pinsFull: (n: number) => `Oben ist nur Platz für ${n} Waren: erst eine andere lösen`,
     raw: {
       wood: 'Von Bäumen: von Hand oder mit dem Holzfäller',
       stone: 'Von Steinvorkommen: von Hand oder mit dem Bergwerk',
@@ -445,6 +450,8 @@ export const TEXTS = {
     title: 'Erste Schritte',
     hide: 'Ausblenden',
     show: 'Aufgaben',
+    more: (n: number) => `Alle ${n} Aufgaben zeigen`,
+    less: 'Nur die aktuelle zeigen',
     allDone:
       'Alle Kapitel geschafft – der Uhrturm steht und die Wiese gehört dir. Bau weiter, wie es dir gefällt!',
     chapterOf: (n: number, total: number) => `Kapitel ${n} von ${total}`,
@@ -532,6 +539,10 @@ export const TEXTS = {
     modeDemolish: 'Abrissmodus · Klick oder Rahmen ziehen · Rechtsklick oder Esc beendet',
     demolishButton: 'Abreißen (X)',
     blueprintButton: 'Blaupause (C)',
+    rotate: 'Drehen',
+    stop: 'Fertig',
+    dispenserCount: (n: number, max: number) =>
+      Number.isFinite(max) ? `${n} von ${max} gebaut` : `${n} gebaut`,
     modeCopy: 'Blaupause: Rahmen über einen Fabrikteil ziehen · Rechtsklick oder Esc beendet',
     modePaste: (n: number, cost: string) =>
       `Blaupause mit ${n} Gebäuden einfügen · Kosten: ${cost} · R dreht · Rechtsklick oder Esc beendet`,
@@ -551,6 +562,8 @@ export const TEXTS = {
     unique: 'Davon kann es nur eine geben.',
     locked: 'Das musst du erst erforschen (Taste T).',
     needsWater: 'Das Wasserrad muss mit der Radseite an Wasser stehen (R dreht).',
+    dispenserLimit: (n: number) =>
+      `Mehr als ${n} Ausgabestellen gehen noch nicht. Forschung hilft: Lagerhaltung, Lagerwirtschaft und Logistik III.`,
     needsBelt: 'Hecken und Rosenbögen kommen über ein vorhandenes Förderband.',
     undone: (n: number) =>
       n === 1 ? 'Rückgängig gemacht' : `Rückgängig gemacht (${n} Änderungen)`,
@@ -755,7 +768,8 @@ export const TEXTS = {
 
   keys: [
     ['W A S D / Pfeiltasten', 'Kamera verschieben'],
-    ['Mittlere Maustaste ziehen', 'Kamera verschieben'],
+    ['Rechte oder mittlere Maustaste ziehen', 'Kamera verschieben'],
+    ['Touch: ein Finger / zwei Finger', 'Karte ziehen / zoomen (Tippen baut, Halten baut ab)'],
     ['Mausrad', 'Zoomen'],
     ['Q / E', 'Kamera drehen'],
     ['Linksklick', 'Bauen, auswählen, von Hand abbauen'],
@@ -851,6 +865,50 @@ export const TEXTS = {
 
   village: {
     hint: 'Je größer deine Fabrik, desto mehr Menschen ziehen ins Dorf rund um die Zentrale.',
+    wishes: 'Dorfwünsche',
+    wishesToggle: 'Dorfwünsche auf- oder zuklappen',
+    /** Namen der Dorfstufen; darüber zählt „Stadt“ weiter. */
+    levels: [
+      'Weiler',
+      'Kleines Dorf',
+      'Dorf',
+      'Großes Dorf',
+      'Marktflecken',
+      'Marktstadt',
+      'Kleinstadt',
+      'Blühende Kleinstadt',
+      'Stadt',
+    ],
+    levelBeyond: (name: string, n: number) => `${name} ${n}`,
+    progress: (done: number, total: number) => `${done} / ${total}`,
+    progressTip: (done: number, left: number, bonus: number) =>
+      `${done} Wünsche erfüllt, noch ${left} bis zur nächsten Stufe. Dorf-Bonus: +${bonus} % Tempo für alle Maschinen.`,
+    give: 'Schenken',
+    giveTip: 'Aus dem Vorrat verschenken: Eine Familie zieht ins Dorf.',
+    notYet: 'Dafür ist noch nicht genug im Vorrat.',
+    swap: 'Anderen Wunsch zeigen (kostenlos)',
+    thanks: (what: string) => `Danke für ${what}! Eine Familie zieht ins Dorf.`,
+    levelUp: (name: string, bonus: number) =>
+      `Das Dorf wächst: ${name}! Alle Maschinen laufen jetzt mit +${bonus} % Dorf-Bonus.`,
+    reasons: {
+      plank: 'für neue Gartenzäune',
+      stoneBrick: 'für den Dorfplatz',
+      charcoal: 'für warme Stuben',
+      copperSheet: 'für neue Dachrinnen',
+      frame: 'für ein neues Haus',
+      motor: 'für die Dorfmühle',
+      glass: 'für helle Fenster',
+      gear: 'für alte Kutschen',
+      lens: 'für Omas Brille',
+      clockwork: 'für die Spieluhr',
+      steelFrame: 'für eine kleine Brücke',
+      instrument: 'für die Dorfschule',
+      apple: 'für Apfelmus',
+      vegetable: 'für die große Suppe',
+      honey: 'fürs Frühstück',
+      flowers: 'für eine Hochzeit',
+      cake: 'für den Sonntagskaffee',
+    } as Record<string, string>,
     festival: 'Dorffest! Heute Abend feiert das Dorf mit Lichterketten und Lagerfeuer.',
   },
 

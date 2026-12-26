@@ -2,6 +2,7 @@ import { ITEMS, ITEM_COUNT, ITEM_ID } from '../data/items';
 import { PALETTE } from '../data/palette';
 import { DAY_CONFIG, RENDER_CONFIG, SEASON_CONFIG, SIM_CONFIG } from '../data/config';
 import { TEXTS } from '../data/texts';
+import type { SettingsStore } from '../core/settings';
 import type { Simulation } from '../sim/simulation';
 import { el, formatNumber, hex, itemIcon } from './dom';
 import { icon, type IconName } from './icons';
@@ -17,11 +18,8 @@ export interface SpeedControl {
   setSpeed(speed: number): void;
 }
 
-/** Diese Items stehen immer in der Kopfzeile, alle anderen erst, wenn sie vorhanden sind. */
-const ALWAYS_SHOWN = [ITEM_ID.wood, ITEM_ID.stone, ITEM_ID.copperOre];
-
 /**
- * Kopfzeile: Vorratsmengen und Spielgeschwindigkeit.
+ * Kopfzeile: angeheftete Vorratsmengen (Auswahl im Vorratsfenster) und Spielgeschwindigkeit.
  * Aktualisiert sich nur bei Änderungen und höchstens einige Male pro Sekunde.
  */
 export class Hud {
@@ -50,6 +48,7 @@ export class Hud {
       photo: () => void;
       sound: { toggle: () => void; muted: () => boolean };
     },
+    settings: SettingsStore,
   ) {
     const bar = el('div', 'panel hud');
     const items = el('div', 'hud-items');
@@ -65,11 +64,17 @@ export class Hud {
       disc.style.background = `${hex(PALETTE[ITEMS[i].color])}66`;
       disc.append(itemIcon(i));
       chip.append(disc, value);
-      chip.style.display = ALWAYS_SHOWN.includes(i) ? '' : 'none';
       items.appendChild(chip);
       this.chips.push(chip);
       this.values.push(value);
     }
+
+    const showPins = (): void => {
+      const pinned = settings.value.pinned.map((k) => ITEM_ID[k]);
+      this.chips.forEach((chip, i) => (chip.style.display = pinned.includes(i) ? '' : 'none'));
+    };
+    showPins();
+    settings.onChange(showPins);
 
     this.powerChip = el('span', 'hud-power none');
     this.powerChip.title = TEXTS.hud.powerTooltip;
@@ -212,9 +217,7 @@ export class Hud {
     this.lastUpdate = now;
     this.shownVersion = inv.version;
     for (let i = 0; i < ITEM_COUNT; i++) {
-      const amount = inv.get(i);
-      this.values[i].textContent = formatNumber(amount);
-      if (!ALWAYS_SHOWN.includes(i)) this.chips[i].style.display = amount > 0 ? '' : 'none';
+      this.values[i].textContent = formatNumber(inv.get(i));
     }
   }
 

@@ -1,11 +1,13 @@
 import { BUILDINGS } from '../data/buildings';
-import { RENDER_CONFIG } from '../data/config';
+import { HUD_CONFIG, RENDER_CONFIG } from '../data/config';
 import { ITEMS, ITEM_COUNT } from '../data/items';
 import { RECIPES, RECIPE_INPUTS, RECIPE_OUTPUTS } from '../data/recipes';
 import { TEXTS } from '../data/texts';
+import type { SettingsStore } from '../core/settings';
 import type { Simulation } from '../sim/simulation';
 import { amountsText, el, formatNumber, itemIcon, itemName } from './dom';
 import { GameWindow } from './game-window';
+import { icon as strokeIcon } from './icons';
 
 /**
  * Vorratsfenster: alle Items mit Menge und Herkunft (Rohstoff oder Rezept mit Maschine).
@@ -14,11 +16,15 @@ import { GameWindow } from './game-window';
 export class InventoryWindow {
   readonly window: GameWindow;
   private readonly rows: { row: HTMLElement; value: HTMLElement; source: HTMLElement }[] = [];
+  private readonly pins: HTMLButtonElement[] = [];
   private shownInventory = -1;
   private shownResearch = -1;
   private lastUpdate = 0;
 
-  constructor(parent: HTMLElement) {
+  constructor(
+    parent: HTMLElement,
+    private readonly settings: SettingsStore,
+  ) {
     this.window = new GameWindow(parent, TEXTS.inventory.title, 'inventory-window');
     this.window.onToggle = (open) => {
       if (open) this.shownInventory = -1;
@@ -34,11 +40,49 @@ export class InventoryWindow {
       const source = el('div', 'inventory-source');
       text.append(el('div', 'inventory-name', itemName(i)), source);
       const value = el('div', 'inventory-value');
-      row.append(icon, text, value);
+      const pin = el('button', 'pin-button');
+      pin.append(strokeIcon('pin', 16));
+      pin.addEventListener('click', () => {
+        pin.blur();
+        this.togglePin(i);
+      });
+      this.pins.push(pin);
+      row.append(icon, text, value, pin);
       list.append(row);
       this.rows.push({ row, value, source });
     }
     body.append(list);
+    this.refreshPins();
+  }
+
+  /** Ware in die Kopfzeile heften oder lösen. */
+  private togglePin(item: number): void {
+    const key = ITEMS[item].key;
+    const pinned = this.settings.value.pinned;
+    if (pinned.includes(key)) {
+      this.settings.set(
+        'pinned',
+        pinned.filter((k) => k !== key),
+      );
+    } else if (pinned.length < HUD_CONFIG.maxPins) this.settings.set('pinned', [...pinned, key]);
+    this.refreshPins();
+  }
+
+  private refreshPins(): void {
+    const pinned = this.settings.value.pinned;
+    const full = pinned.length >= HUD_CONFIG.maxPins;
+    this.pins.forEach((pin, i) => {
+      const on = pinned.includes(ITEMS[i].key);
+      pin.classList.toggle('on', on);
+      pin.disabled = !on && full;
+      pin.title = on
+        ? TEXTS.inventory.unpin
+        : full
+          ? TEXTS.inventory.pinsFull(HUD_CONFIG.maxPins)
+          : TEXTS.inventory.pin;
+      pin.setAttribute('aria-label', `${itemName(i)}: ${pin.title}`);
+      pin.setAttribute('aria-pressed', String(on));
+    });
   }
 
   invalidate(): void {

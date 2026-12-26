@@ -24,6 +24,8 @@ export interface ResearchDef {
   crafterUpgrade?: boolean;
   /** Schaltet Stufe 3 für Abbau und Fertigung frei (wo Stufe 2 schon erforscht ist). */
   level3?: boolean;
+  /** So viele Ausgabestellen sind danach erlaubt (Infinity = beliebig viele). */
+  dispenserLimit?: number;
   /** Bereich (Reiter im Forschungsfenster). */
   area: ResearchArea;
   /** Platz innerhalb des Bereichs: Spalte und Zeile (höchstens 2 Zeilen, damit nichts scrollt). */
@@ -44,6 +46,7 @@ export const RESEARCH: readonly ResearchDef[] = [
     requires: [],
     cost: { plank: 80, stoneBrick: 40 },
     buildings: ['storage'],
+    dispenserLimit: 6,
     area: 'logistics',
     pos: [0, 1],
   },
@@ -125,6 +128,7 @@ export const RESEARCH: readonly ResearchDef[] = [
     requires: ['logistics2', 'drives'],
     cost: { motor: 60, controlUnit: 40 },
     buildings: ['beltMk3'],
+    dispenserLimit: Infinity,
     area: 'logistics',
     pos: [2, 0],
   },
@@ -149,6 +153,7 @@ export const RESEARCH: readonly ResearchDef[] = [
     requires: ['storage', 'assembler'],
     cost: { frame: 40, plank: 150 },
     buildings: ['storageLarge', 'depotLarge'],
+    dispenserLimit: 12,
     area: 'logistics',
     pos: [1, 1],
   },

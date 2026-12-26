@@ -3,6 +3,7 @@ import { MusicPlayer } from './audio/music';
 import { SoundSystem } from './audio/sound';
 import { SettingsStore } from './core/settings';
 import { UndoManager } from './core/undo';
+import { loadBlueprint, saveBlueprint } from './core/blueprint-store';
 import { FixedStepLoop } from './core/loop';
 import { SaveManager } from './core/saves';
 import { closeDb } from './core/storage';
@@ -13,6 +14,7 @@ import { DebugOverlay } from './dev/debug-overlay';
 import { createStressSimulation } from './dev/stress';
 import { InputController } from './input/controls';
 import { ToolController } from './input/tools';
+import { TouchController } from './input/touch';
 import { GameRenderer } from './render/scene';
 import { footprintH, footprintW } from './sim/buildings';
 import { randomSeed } from './sim/rng';
@@ -33,6 +35,7 @@ import { ItemTooltip } from './ui/item-tooltip';
 import { ResearchWindow } from './ui/research-window';
 import { StatsWindow } from './ui/stats-window';
 import { Toasts } from './ui/toasts';
+import { WishesPanel } from './ui/wishes-panel';
 
 /** Längste Bildpause, die noch nachgeholt wird (z. B. nach einem Ruckler). */
 const MAX_FRAME_MS = 250;
@@ -71,7 +74,7 @@ function start(): void {
   const research = new ResearchWindow(ui, () => sim, view.buildingIcons());
   const itemTip = new ItemTooltip(ui, () => sim, view.buildingIcons());
   const stats = new StatsWindow(ui);
-  const inventory = new InventoryWindow(ui);
+  const inventory = new InventoryWindow(ui, settings);
   const windows = [research, stats, inventory];
   const toggleWindow = (w: (typeof windows)[number]): void => {
     if (!inGame) return;
@@ -127,6 +130,7 @@ function start(): void {
         muted: () => settings.value.muted,
       },
     },
+    settings,
   );
   const buildBar = new BuildBar(ui, tools, view.buildingIcons());
   const info = new InfoPanel(ui, tools, view.buildingIcons());
@@ -135,8 +139,11 @@ function start(): void {
   const minimap = new Minimap(ui, (x, z) => view.rig.moveTo(x, z));
   const corners: number[] = [];
   tools.onMessage = (text) => toasts.message(text);
+  tools.blueprint = loadBlueprint();
+  tools.onBlueprint = saveBlueprint;
   const undo = new UndoManager();
-  const goals = new GoalsPanel(topLeft, () => sim);
+  const goals = new GoalsPanel(topLeft, () => sim, settings);
+  const wishes = new WishesPanel(topLeft, () => sim, settings);
   // Engpass-Ansicht (Taste B): farbige Karte plus Liste; schließt die Strom-Ansicht
   let bottleneckView = false;
   const toggleBottlenecks = (): void => {
@@ -268,7 +275,11 @@ function start(): void {
       if (powerView) bottleneckView = false;
     },
     toggleBottlenecks: () => toggleBottlenecks(),
+    cancel: () => {
+      if (!tools.suspended) tools.cancel();
+    },
   });
+  new TouchController(canvas, view.rig, tools, () => ui.classList.add('touch'));
   let powerView = false;
   let festivalShown = false;
 
@@ -432,6 +443,7 @@ function start(): void {
       itemTip.update(now);
       // Während der Engpass-Ansicht steht das Engpass-Fenster an der Stelle der Aufgaben
       goals.update(sim, inGame && !bottleneckView);
+      wishes.update(sim, inGame && !bottleneckView, now);
       minimap.update(now, view.rig.groundCorners(corners) ? corners : null, inGame && !menu.isOpen);
       view.showPower = powerView || tools.placingPower;
       view.showBottlenecks = bottleneckView && inGame && !view.showPower;

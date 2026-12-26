@@ -9,6 +9,7 @@ import {
   RESEARCH_ID,
   UPGRADES,
   upgradeCost,
+  type ResearchDef,
 } from '../data/research';
 import { TEXTS } from '../data/texts';
 import type { Simulation } from '../sim/simulation';
@@ -173,14 +174,7 @@ export class ResearchWindow {
           unlocks.appendChild(img);
         }
       }
-      card.append(
-        unlocks,
-        el(
-          'div',
-          'research-unlock-text',
-          unlockText(r.buildings, r.recipes, r.extractorUpgrade, r.crafterUpgrade, r.level3),
-        ),
-      );
+      card.append(unlocks, el('div', 'research-unlock-text', unlockText(r)));
       const external = r.requires.filter((k) => RESEARCH[RESEARCH_ID[k]].area !== r.area);
       let requiresRow: HTMLElement | null = null;
       if (external.length > 0) {
@@ -371,22 +365,17 @@ export class ResearchWindow {
   }
 }
 
-function unlockText(
-  buildings: readonly string[] | undefined,
-  recipes: readonly string[] | undefined,
-  extractor: boolean | undefined,
-  crafter: boolean | undefined,
-  level3: boolean | undefined,
-): string {
+function unlockText(r: ResearchDef): string {
   const parts = [
-    ...(buildings ?? []).map((k) => TEXTS.buildings[k].name),
-    ...(recipes ?? []).map((k) => {
-      const r = RECIPES.findIndex((x) => x.key === k);
-      return TEXTS.research.recipe(itemName(RECIPE_OUTPUTS[r][0].item));
+    ...(r.buildings ?? []).map((k) => TEXTS.buildings[k].name),
+    ...(r.recipes ?? []).map((k) => {
+      const i = RECIPES.findIndex((x) => x.key === k);
+      return TEXTS.research.recipe(itemName(RECIPE_OUTPUTS[i][0].item));
     }),
-    ...(extractor ? [TEXTS.research.extractorUpgrade] : []),
-    ...(crafter ? [TEXTS.research.crafterUpgrade] : []),
-    ...(level3 ? [TEXTS.research.level3] : []),
+    ...(r.extractorUpgrade ? [TEXTS.research.extractorUpgrade] : []),
+    ...(r.crafterUpgrade ? [TEXTS.research.crafterUpgrade] : []),
+    ...(r.level3 ? [TEXTS.research.level3] : []),
+    ...(r.dispenserLimit ? [TEXTS.research.dispenserLimit(r.dispenserLimit)] : []),
   ];
   return parts.join(', ');
 }

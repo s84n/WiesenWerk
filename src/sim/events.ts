@@ -32,5 +32,7 @@ export type SimEvent =
   | { type: 'blueprintPlaced'; built: number; total: number }
   /** Ein Bauabschnitt des Uhrturms ist fertig; `stage` = Zahl der fertigen Abschnitte. */
   | { type: 'landmarkStage'; stage: number }
+  /** Dorfwunsch erfüllt; `level` = neue Dorfstufe, falls sie dabei gestiegen ist (sonst −1). */
+  | { type: 'wishFulfilled'; item: number; amount: number; level: number }
   /** Ein Kapitel der Aufgaben ist fertig (Geschenk liegt schon im Vorrat). */
   | { type: 'chapterCompleted'; chapter: number };

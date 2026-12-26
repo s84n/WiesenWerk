@@ -1,12 +1,13 @@
 import { CHAPTERS, CHAPTER_GOALS, CHAPTER_REWARDS, GOALS } from '../data/goals';
 import { RENDER_CONFIG } from '../data/config';
 import { TEXTS } from '../data/texts';
+import type { SettingsStore } from '../core/settings';
 import type { Simulation } from '../sim/simulation';
 import { el, formatNumber, itemIcon } from './dom';
 import { closeButton } from './icons';
 
 /**
- * Aufgabenliste am linken Rand: zeigt das aktuelle Kapitel mit seinen Aufgaben, Fortschritt bei
+ * Aufgabenliste am linken Rand: zeigt die aktuelle Aufgabe (ausgeklappt das ganze Kapitel), Fortschritt bei
  * zählbaren Aufgaben und das Geschenk zum Abschluss. Lässt sich ausblenden (wird im Spielstand
  * gemerkt) und über einen kleinen Knopf wieder einblenden.
  */
@@ -19,6 +20,7 @@ export class GoalsPanel {
   private readonly done: HTMLElement;
   private readonly count: HTMLElement;
   private readonly showButton: HTMLButtonElement;
+  private readonly more: HTMLButtonElement;
   private shownVersion = -1;
   private shownSim: Simulation | null = null;
   private shownChapter = -1;
@@ -29,6 +31,7 @@ export class GoalsPanel {
   constructor(
     parent: HTMLElement,
     private readonly getSim: () => Simulation,
+    private readonly settings: SettingsStore,
   ) {
     this.panel = el('div', 'panel goals-panel');
     const head = el('div', 'goals-head');
@@ -42,7 +45,13 @@ export class GoalsPanel {
     this.list = el('ul', 'goals-list');
     this.reward = el('div', 'goals-reward');
     this.done = el('p', 'goals-done', TEXTS.goals.allDone);
-    this.panel.append(head, this.chapterLabel, this.list, this.reward, this.done);
+    this.more = el('button', 'goals-more');
+    this.more.addEventListener('click', () => {
+      this.settings.set('goalsExpanded', !this.settings.value.goalsExpanded);
+      this.applyExpanded();
+      this.more.blur();
+    });
+    this.panel.append(head, this.chapterLabel, this.list, this.more, this.reward, this.done);
 
     this.showButton = el('button', 'panel goals-show', TEXTS.goals.show);
     this.showButton.addEventListener('click', () => {
@@ -74,6 +83,12 @@ export class GoalsPanel {
     }
   }
 
+  private applyExpanded(): void {
+    const open = this.settings.value.goalsExpanded;
+    this.panel.classList.toggle('compact', !open);
+    this.more.textContent = open ? TEXTS.goals.less : TEXTS.goals.more(this.rows.length);
+  }
+
   private refresh(sim: Simulation, inGame: boolean): void {
     const g = sim.goals;
     this.panel.style.display = inGame && !g.hidden ? '' : 'none';
@@ -97,6 +112,7 @@ export class GoalsPanel {
     this.count.textContent = TEXTS.goals.count(doneCount, this.rows.length);
     this.done.style.display = finished ? '' : 'none';
     this.reward.style.display = finished ? 'none' : '';
+    this.applyExpanded();
   }
 
   private buildChapter(chapter: number): void {

@@ -151,7 +151,8 @@ export class Village {
 
   handleEvents(events: readonly SimEvent[]): void {
     for (const e of events) {
-      if (e.type === 'buildingAdded' || e.type === 'buildingRemoved') this.dirty = true;
+      if (e.type === 'buildingAdded' || e.type === 'buildingRemoved' || e.type === 'wishFulfilled')
+        this.dirty = true;
     }
   }
 
@@ -194,7 +195,11 @@ export class Village {
         if (k !== 'belt' && k !== 'decor' && k !== 'pole' && k !== 'tunnel' && k !== 'hq')
           factory += n;
       });
-      const want = Math.min(C.maxHouses, Math.floor(factory / C.buildingsPerHouse) + this.cakes);
+      const want = Math.min(
+        C.maxHouses,
+        // jeder erfüllte Dorfwunsch lässt eine Familie einziehen
+        Math.floor(factory / C.buildingsPerHouse) + this.cakes + sim.village.fulfilled,
+      );
       const w = sim.world;
       const taken = new Set<number>();
       for (const t of this.candidates) {

@@ -23,10 +23,17 @@ export class BuildBar {
   private readonly demolishButton: HTMLButtonElement;
   private readonly copyButton: HTMLButtonElement;
   private readonly modeHint: HTMLElement;
+  /** Knöpfe „Drehen“ und „Fertig“ für die Touch-Bedienung (ersetzen R und Rechtsklick). */
+  private readonly modeButtons: HTMLElement;
+  private readonly rotateButton: HTMLButtonElement;
   private category: BuildTab;
   private shownVersion = -1;
   private shownResearch = -1;
   private lastUpdate = 0;
+  /** „2 von 3 gebaut“ bei der Ausgabestelle. */
+  private dispenserCount: HTMLElement | null = null;
+  private dispenserType = -1;
+  private shownDispensers = '';
 
   constructor(
     parent: HTMLElement,
@@ -36,6 +43,12 @@ export class BuildBar {
     const wrap = el('div', 'build-wrap');
     this.modeHint = el('div', 'panel mode-hint');
     this.modeHint.style.display = 'none';
+    this.modeButtons = el('div', 'mode-buttons');
+    this.rotateButton = el('button', 'button small', TEXTS.build.rotate);
+    this.rotateButton.addEventListener('click', () => tools.rotate());
+    const stop = el('button', 'button small secondary', TEXTS.build.stop);
+    stop.addEventListener('click', () => tools.cancel());
+    this.modeButtons.append(this.rotateButton, stop);
 
     const bar = el('div', 'panel build-bar');
     const tabRow = el('div', 'build-tabs');
@@ -100,6 +113,11 @@ export class BuildBar {
         tools.selectBuilding(type);
         button.blur();
       });
+      if (def.behavior.kind === 'dispenser') {
+        this.dispenserCount = el('div', 'build-count');
+        this.dispenserType = type;
+        button.appendChild(this.dispenserCount);
+      }
       this.list.appendChild(button);
       this.entries.push({ type, button });
     }
@@ -107,7 +125,7 @@ export class BuildBar {
     const card = el('div', 'build-card');
     card.append(this.list, actions);
     bar.append(tabRow, card);
-    wrap.append(this.modeHint, bar);
+    wrap.append(this.modeButtons, this.modeHint, bar);
     parent.appendChild(wrap);
     this.refreshCategory();
     this.refreshMode();
@@ -119,6 +137,8 @@ export class BuildBar {
     for (const e of this.entries)
       e.button.classList.toggle('selected', t.mode === 'build' && t.buildType === e.type);
     this.demolishButton.classList.toggle('selected', t.mode === 'demolish');
+    this.modeButtons.classList.toggle('active', t.mode !== 'select');
+    this.rotateButton.style.display = t.mode === 'build' || t.mode === 'paste' ? '' : 'none';
     this.copyButton.classList.toggle('selected', t.mode === 'copy' || t.mode === 'paste');
     if (t.mode === 'build') {
       const cat = BUILDINGS[t.buildType].category;
@@ -165,6 +185,16 @@ export class BuildBar {
       this.shownResearch = sim.research.version;
       this.unlocked = sim.research.buildingUnlocked;
       this.refreshCategory();
+    }
+    if (this.dispenserCount) {
+      const n = sim.typeCount[this.dispenserType];
+      const max = sim.research.dispenserLimit;
+      const key = `${n}/${max}`;
+      if (key !== this.shownDispensers) {
+        this.shownDispensers = key;
+        this.dispenserCount.textContent = Number.isFinite(max) ? `${n} / ${max}` : String(n);
+        this.dispenserCount.title = TEXTS.build.dispenserCount(n, max);
+      }
     }
     if (sim.inventory.version === this.shownVersion) return;
     if (now - this.lastUpdate < 1000 / RENDER_CONFIG.uiUpdatesPerSecond) return;

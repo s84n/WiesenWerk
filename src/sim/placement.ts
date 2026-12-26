@@ -17,6 +17,8 @@ export const PlaceResult = {
   NeedsWater: 7,
   /** Hecke/Rosenbogen: kein Band auf dem Feld. */
   NeedsBelt: 8,
+  /** Ausgabestelle: mehr erst nach weiterer Forschung. */
+  Limit: 9,
 } as const;
 export type PlaceResult = (typeof PlaceResult)[keyof typeof PlaceResult];
 
@@ -35,6 +37,8 @@ export function checkPlacement(
   if (!def) return PlaceResult.Blocked;
   if (!sim.research.buildingUnlocked[type]) return PlaceResult.Locked;
   if (def.unique && sim.typeCount[type] > 0) return PlaceResult.Unique;
+  if (def.behavior.kind === 'dispenser' && sim.typeCount[type] >= sim.research.dispenserLimit)
+    return PlaceResult.Limit;
 
   const { world } = sim;
   if (def.placement === 'belt') {

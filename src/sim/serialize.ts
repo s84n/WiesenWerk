@@ -18,7 +18,7 @@ import { generateWorld } from './worldgen';
 
 export const SAVE_FORMAT = 'wiesenwerk';
 /** Bei jeder Änderung am Format erhöhen und eine Migration in `MIGRATIONS` ergänzen. */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 /**
  * Werte pro Maschine in `machines.data`:
@@ -84,6 +84,8 @@ export interface SaveData {
   landmark: { stage: number; delivered: Record<string, number> };
   /** Ab Version 9: Hecken und Rosenbögen über Bändern: [Feld, Gebäudetyp, …]. */
   covers: number[];
+  /** Ab Version 10: Dorfwünsche (erfüllt, nächste Nummer, offene als [Item-Schlüssel, Menge]). */
+  village: { fulfilled: number; counter: number; wishes: [string, number][] };
 }
 
 /** Verständlicher Fehler beim Laden. `code` wählt den Text in `TEXTS.save.errors`. */
@@ -208,6 +210,7 @@ export function serialize(sim: Simulation, meta: SaveMeta, camera: number[]): Sa
     goals: { done: sim.goals.doneKeys(), hidden: sim.goals.hidden },
     landmark: { stage: sim.landmark.stage, delivered: sim.landmark.deliveredMap() },
     covers,
+    village: sim.village.save(),
   };
 }
 
@@ -223,7 +226,13 @@ const MIGRATIONS: Record<number, (data: Record<string, unknown>) => Record<strin
   6: migrate6to7,
   7: migrate7to8,
   8: migrate8to9,
+  9: migrate9to10,
 };
+
+/** Version 9 → 10: neu sind die Dorfwünsche; ältere Spielstände fangen bei ihnen von vorn an. */
+function migrate9to10(d: Record<string, unknown>): Record<string, unknown> {
+  return { ...d, village: { fulfilled: 0, counter: 0, wishes: [] } };
+}
 
 /**
  * Version 8 → 9: Gebäude merken sich ihren Bau-Tick (sie bewachsen mit der Zeit), neu sind
@@ -424,7 +433,12 @@ function validate(d: Record<string, unknown>): void {
     obj(d.landmark) &&
     num(d.landmark.stage) &&
     obj(d.landmark.delivered) &&
-    Object.values(d.landmark.delivered).every(num);
+    Object.values(d.landmark.delivered).every(num) &&
+    obj(d.village) &&
+    num(d.village.fulfilled) &&
+    num(d.village.counter) &&
+    Array.isArray(d.village.wishes) &&
+    d.village.wishes.every((w) => Array.isArray(w) && typeof w[0] === 'string' && num(w[1]));
   if (!ok) throw new SaveError('damaged', 'Aufbau');
 }
 
@@ -562,6 +576,7 @@ function restore(d: SaveData): Simulation {
     sim.stats.harvested[i] = d.stats.harvested[i];
   sim.goals.restore(d.goals.done, d.goals.hidden);
   sim.landmark.restore(d.landmark.stage, d.landmark.delivered);
+  sim.village.restore(d.village.fulfilled, d.village.counter, d.village.wishes);
 
   // Bänder: Segmente neu bilden, IDs zuordnen, Items einsetzen
   const belts = sim.belts;

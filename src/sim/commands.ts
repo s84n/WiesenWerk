@@ -28,6 +28,10 @@ export type Command =
   | { type: 'upgradeBuilding'; building: number }
   /** Brenner holt Brennstoff selbst aus dem Vorrat (an/aus). */
   | { type: 'setAutoRefill'; building: number; on: boolean }
+  /** Erfüllt einen Dorfwunsch (Platz 0 bis 2) aus dem Vorrat. */
+  | { type: 'fulfillWish'; slot: number }
+  /** Tauscht einen Dorfwunsch gegen einen anderen (kostenlos). */
+  | { type: 'swapWish'; slot: number }
   /** Blendet die Aufgabenliste aus oder ein. */
   | { type: 'setGoalsHidden'; hidden: boolean }
   /** Tag-Nacht-Wechsel an/aus (Einstellung des Spielers; bestimmt den Sonnenstand für Solarfelder). */
