@@ -22,7 +22,7 @@ Dieses Dokument ist die vollständige Vorgabe für die Umsetzung mit Claude Code
 
 | Thema | Festlegung |
 | --- | --- |
-| Plattform | Desktop-Browser (aktuelle Versionen von Chrome, Edge, Firefox, Safari), nur Maus und Tastatur. Keine Touch-Unterstützung. |
+| Plattform | Desktop-Browser (aktuelle Versionen von Chrome, Edge, Firefox, Safari), Maus und Tastatur. Nachträglich ergänzt: Touch-Bedienung für Tablets. |
 | Hosting | GitHub Pages. Das Spiel ist eine rein statische Website ohne Server, Datenbank oder Accounts. |
 | Sprache | TypeScript im Strict-Modus |
 | Build-Tool | Vite |
@@ -285,7 +285,7 @@ Gespielt wird nur mit Maus und Tastatur aus einer isometrischen Sicht von schrä
 | Eingabe | Aktion |
 | --- | --- |
 | W A S D oder Pfeiltasten | Kamera verschieben |
-| Mittlere Maustaste ziehen | Kamera verschieben |
+| Rechte oder mittlere Maustaste ziehen | Kamera verschieben |
 | Mausrad | Zoomen auf die Mausposition |
 | Q und E | Kamera um 90 Grad drehen |
 | Linksklick | Platzieren, auswählen, von Hand abbauen |
@@ -437,7 +437,7 @@ Spielstände liegen lokal im Browser in IndexedDB und lassen sich als Datei expo
 
 - **Speicherort:** IndexedDB statt `localStorage`, weil `localStorage` auf wenige Megabyte begrenzt ist und große Fabriken nicht fasst. Nur Einstellungen (Grafik, Lautstärke) liegen in `localStorage`. Ausnahme (in der Umsetzung ergänzt): Beim Schließen des Tabs bricht der Browser das Schreiben in IndexedDB oft ab. Deshalb wird der Spielstand in diesem Moment kurz als Notfall-Kopie in `localStorage` abgelegt und beim nächsten Start in den Autosave-Platz übernommen.
 - **Speicherplätze:** mehrere benannte Spielstände mit Datum, Spielzeit und Seed.
-- **Automatisches Speichern:** alle 2 Minuten und beim Schließen des Tabs in einen eigenen Autosave-Platz. Das Speichern darf kein sichtbares Ruckeln auslösen.
+- **Automatisches Speichern:** alle 2 Minuten und beim Schließen des Tabs in einen eigenen Autosave-Platz je Welt. Das Speichern darf kein sichtbares Ruckeln auslösen.
 - **Inhalt:** Formatversion, Seed, Kartengröße, Spielzeit, globaler Vorrat, Forschungsstand, alle Gebäude mit Position, Drehung, Rezept und Puffern, alle Bandsegmente mit Items, gefällte und nachwachsende Bäume, Kameraposition.
 - **Nicht gespeichert:** das Gelände selbst. Es wird beim Laden aus dem Seed neu erzeugt. Gespeichert werden nur Abweichungen.
 - **Format:** JSON mit kompakten Arrays, für den Export zusätzlich mit dem im Browser eingebauten `CompressionStream` gepackt.
@@ -523,6 +523,7 @@ Die erste Version entsteht in acht Phasen. Jede Phase endet mit einem lauffähig
 - Schritt 4 der Ausbaurunde Gemütlichkeit (Teil 1): **Jahreszeiten** (rein optisch, je zwei Spieltage): frisches Frühlingsgrün, Herbstlaub mit wehenden Blättern, Winter mit Schnee auf Dächern, Bäumen und Wiesen und Schneeflocken statt Regen. Abschaltbar in den Einstellungen, frei wählbar im Fotomodus. Dazu auf Wunsch eine feine **Gras-Struktur** auf den Wiesen, nur im Shader (keine Leistungseinbuße durch Geometrie).
 - Schritt 4 der Ausbaurunde Gemütlichkeit (Teil 2): Schafweide mit grasenden Schafen, Hühner vor den Dorfhäusern, dösende Katzen an Schmelzöfen und Backstuben, Igel in der Dämmerung, Regenbogen nach dem Regen und ein Dorffest an manchen Abenden (mit vielen Apfelkuchen jeden Abend) mit Lagerfeuer, Lichterketten und Reigen. Alles rein optisch.
 - Erweiterung nach Phase 7 (Auswahl des Auftraggebers aus Vorschlägen; stand ursprünglich unter „nach der ersten Version“): neue Rohstoffe Eisenerz, Kohle und Sand (späte Vorkommen, die erst nach dem Startgebiet und nur auf Wiese/Wald gesetzt werden, damit alte Welten ringsum gleich bleiben) mit Eisenbarren, Glas, Zahnrad und Stahl (neue Maschine Gießerei); neue Stromarten Wasserrad (am Ufer, gleichmäßig), Solarfeld (folgt der Tageszeit) und Akku-Haus (speichert Überschuss aus Wind, Wasser und Sonne); Blaupausen (Bereich kopieren, drehen, einfügen); Minikarte; ein rein optisches Dorf, das mit der Fabrik wächst. Neue Forschungsknoten: Eisenverhüttung, Glasbläserei, Wasserkraft, Stahlwerk, Sonnenkraft, Stromspeicher. Brenner springen jetzt erst ein, wenn Wind, Wasser, Sonne und Akkus nicht reichen.
+- Verbesserungsrunde (Auftraggeber, 2026-12-26, Vorschläge vollständig freigegeben): eigener Autosave je Welt; **Dorfwünsche** als Endlosziel (Bewohner wünschen Waren, das Dorf wächst, kleiner Bonus); Ausgabestellen anfangs auf 3 begrenzt, mehr per Forschung (6, 12, unbegrenzt), vorhandene bleiben stehen; Kopfzeile mit bis zu 6 angehefteten Waren; kompakte Aufgabenliste und flachere Bauleiste; weiche Ufer und Eis im Winter; dauerhaft gespeicherte Blaupause; Karte ziehen mit der rechten Maustaste; Touch-Bedienung.
 - Phase 7 auf Wunsch des Auftraggebers erweitert: vierte Grafikstufe „Ultra“ mit Wolkenschatten, leichtem Regen (Wetter war ursprünglich erst nach der ersten Version geplant), Glühwürmchen, weichen Schatten und sanftem Leuchten. Für das Leuchten gibt es nur in dieser Stufe einen Nachbearbeitungsschritt (Bloom), abweichend von „kein Nachbearbeitungs-Stapel“ in Abschnitt 12. Die übrigen Stufen bleiben ohne.
 - Auf Wunsch des Auftraggebers vorgezogen (nach Phase 6): dauerhaft sichtbare Pfeile an Bandanschlüssen, einfache Arbeitsanimationen (drehende Teile, Rauch, laufende Holzfäller), selbst erzeugte Klänge mit Ein/Aus-Knopf und ein Vorratsfenster. Phase 7 baut darauf auf.
 

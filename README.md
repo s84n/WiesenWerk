@@ -45,7 +45,7 @@ Blüten.
 - 🌹 **Hecken und Rosenbögen** ziehst du wie ein Band über deine Förderbänder – aus Bandstraßen
   werden grüne Alleen, die Ware läuft darunter weiter.
 - 🍂 **Vier Jahreszeiten:** frisches Frühlingsgrün, buntes Herbstlaub mit wehenden Blättern und
-  ein verschneiter Winter. Im Fotomodus wählst du die Jahreszeit frei.
+  ein verschneiter Winter mit Eis auf den Seen. Im Fotomodus wählst du die Jahreszeit frei.
 - 🐑 **Tiere und kleine Überraschungen:** Schafe auf der Weide, Hühner vor den Dorfhäusern, eine
   Katze, die auf dem warmen Ofen döst, Igel in der Dämmerung und ein Regenbogen nach dem Regen.
 - 🔥 **Dorffest:** An manchen Abenden – mit genug Apfelkuchen jeden Abend – feiert das Dorf mit
@@ -91,6 +91,8 @@ Blüten.
   Dorf, das mit deinen Kuchen wächst.
 - 📜 **Aufgaben in sieben Kapiteln**, die dich durch das ganze Spiel führen – als freundliche
   Angebote, nie als Pflicht.
+- 🏡 **Dorfwünsche:** Die Bewohner wünschen sich Waren aus deiner Fabrik. Jeder erfüllte Wunsch lässt
+  das Dorf wachsen – auch lange nach dem Uhrturm.
 - 🔍 **Engpass-Ansicht:** zeigt auf einen Blick, wo deine Fabrik stockt und warum.
 - 📋 **Blaupausen, Rückgängig und Pipette**, damit Umbauen Spaß macht statt Arbeit.
 - 🌅 **Tag und Nacht, Regen und kleines Leben:** goldene Nachmittage, Laternen am Abend,
@@ -110,33 +112,36 @@ Blüten.
 
 ## Steuerung
 
-| Taste                 | Wirkung                                    |
-| --------------------- | ------------------------------------------ |
-| W A S D / Pfeiltasten | Kamera verschieben                         |
-| Mausrad               | Zoomen                                     |
-| Q / E                 | Kamera drehen                              |
-| Linksklick            | Bauen, auswählen, von Hand abbauen         |
-| Linksklick ziehen     | Förderbänder, Wege und Hecken bauen        |
-| Rechtsklick / Esc     | Abbrechen, Fenster schließen, Menü         |
-| R                     | Gebäude drehen                             |
-| 1 – 9                 | Schnellwahl Gebäude                        |
-| X                     | Abreißen                                   |
-| C / Strg + V          | Blaupause kopieren / wieder einfügen       |
-| F                     | Pipette: Gebäude unter der Maus übernehmen |
-| Strg + Z              | Rückgängig                                 |
-| T / I                 | Forschung / Statistik                      |
-| V / B                 | Strom-Ansicht / Engpass-Ansicht            |
-| M                     | Minikarte                                  |
-| P                     | Fotomodus                                  |
-| Leertaste             | Pause                                      |
-| Strg + S              | Speichern                                  |
+| Taste                   | Wirkung                                    |
+| ----------------------- | ------------------------------------------ |
+| W A S D / Pfeiltasten   | Kamera verschieben                         |
+| Mausrad                 | Zoomen                                     |
+| Rechte Maustaste ziehen | Karte verschieben                          |
+| Q / E                   | Kamera drehen                              |
+| Linksklick              | Bauen, auswählen, von Hand abbauen         |
+| Linksklick ziehen       | Förderbänder, Wege und Hecken bauen        |
+| Rechtsklick / Esc       | Abbrechen, Fenster schließen, Menü         |
+| R                       | Gebäude drehen                             |
+| 1 – 9                   | Schnellwahl Gebäude                        |
+| X                       | Abreißen                                   |
+| C / Strg + V            | Blaupause kopieren / wieder einfügen       |
+| F                       | Pipette: Gebäude unter der Maus übernehmen |
+| Strg + Z                | Rückgängig                                 |
+| T / I                   | Forschung / Statistik                      |
+| V / B                   | Strom-Ansicht / Engpass-Ansicht            |
+| M                       | Minikarte                                  |
+| P                       | Fotomodus                                  |
+| Leertaste               | Pause                                      |
+| Strg + S                | Speichern                                  |
+
+**Auf dem Tablet:** Tippen baut und wählt aus, ein Finger zieht die Karte, zwei Finger zoomen.
 
 Die vollständige Liste steht im Spiel unter **Menü → Tastenbelegung**.
 
 ## Gut zu wissen
 
 - **Spielstände** bleiben in deinem Browser auf deinem Gerät. Das Spiel speichert alle zwei
-  Minuten automatisch. Über **Exportieren** sicherst du eine Fabrik als `.fabrik`-Datei, die du
+  Minuten automatisch, jede Welt für sich. Über **Exportieren** sicherst du eine Fabrik als `.fabrik`-Datei, die du
   später wieder importieren oder einfach ins Fenster ziehen kannst.
 - **Keine Werbung, keine Anmeldung, kein Tracking.** Das Spiel lädt nichts von fremden Servern.
 - **Läuft am besten** in einem aktuellen Chrome, Edge oder Firefox am Computer. Die Grafik passt
