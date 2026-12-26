@@ -14,7 +14,6 @@ export interface SlotInfo {
   auto: boolean;
 }
 
-export const AUTOSAVE_SLOT = 'autosave';
 const DB_NAME = 'wiesenwerk';
 const DB_VERSION = 1;
 

@@ -3,14 +3,8 @@ import { TEXTS } from '../data/texts';
 import { SaveError, deserialize, migrate, serialize, type SaveData } from '../sim/serialize';
 import type { Simulation } from '../sim/simulation';
 import { downloadSave, readSaveFile } from './save-files';
-import {
-  AUTOSAVE_SLOT,
-  deleteSlot,
-  listSlots,
-  readSlot,
-  writeSlot,
-  type SlotInfo,
-} from './storage';
+import { autosaveSlot, isAutosaveSlot, newWorldId, worldAfterLoad } from './autosave-slots';
+import { deleteSlot, listSlots, readSlot, writeSlot, type SlotInfo } from './storage';
 
 /** Zwischenablage für den Notfall-Spielstand beim Schließen des Tabs. */
 const EMERGENCY_KEY = 'wiesenwerk-notfall';
@@ -31,6 +25,8 @@ export interface SaveHost {
 export class SaveManager {
   currentSlot: string | null = null;
   currentName = '';
+  /** Kennung der laufenden Welt (eigener Platz fürs automatische Speichern). */
+  private world = freshWorld();
 
   constructor(private readonly host: SaveHost) {}
 
@@ -46,6 +42,13 @@ export class SaveManager {
   reset(): void {
     this.currentSlot = null;
     this.currentName = '';
+    this.world = freshWorld();
+  }
+
+  /** Unberührte Welten nicht automatisch speichern, sonst füllt sich die Liste mit leeren Karten. */
+  private touched(): boolean {
+    const { stats } = this.host.getSim();
+    return stats.buildingsBuilt > 0 || stats.harvested.some((n) => n > 0);
   }
 
   list(): Promise<SlotInfo[]> {
@@ -66,8 +69,8 @@ export class SaveManager {
   }
 
   async autosave(): Promise<void> {
-    if (!this.canSave()) return;
-    await this.write(AUTOSAVE_SLOT, this.defaultName(), true);
+    if (!this.canSave() || !this.touched()) return;
+    await this.write(autosaveSlot(this.world), this.defaultName(), true);
   }
 
   /**
@@ -76,12 +79,12 @@ export class SaveManager {
    * nächsten Start mit `recoverEmergency` in den Autosave-Platz übernommen.
    */
   emergencySave(): void {
-    if (!this.canSave()) return;
+    if (!this.canSave() || !this.touched()) return;
     try {
       const data = this.data(this.defaultName());
       localStorage.setItem(
         EMERGENCY_KEY,
-        JSON.stringify({ info: this.info(AUTOSAVE_SLOT, data, true), data }),
+        JSON.stringify({ info: this.info(autosaveSlot(this.world), data, true), data }),
       );
     } catch (err) {
       console.warn('Notfall-Spielstand konnte nicht abgelegt werden', err);
@@ -99,7 +102,7 @@ export class SaveManager {
     if (!raw) return;
     try {
       const { info, data } = JSON.parse(raw) as { info: SlotInfo; data: SaveData };
-      const existing = (await listSlots()).find((s) => s.slot === AUTOSAVE_SLOT);
+      const existing = (await listSlots()).find((s) => s.slot === info.slot);
       if (!existing || existing.savedAt < info.savedAt) await writeSlot(info, data);
       localStorage.removeItem(EMERGENCY_KEY);
     } catch (err) {
@@ -109,8 +112,8 @@ export class SaveManager {
 
   async load(slot: string): Promise<void> {
     const raw = await readSlot(slot);
-    const name = this.loadRaw(raw);
-    this.currentSlot = slot === AUTOSAVE_SLOT ? null : slot;
+    const name = this.loadRaw(raw, slot, await this.safeList());
+    this.currentSlot = isAutosaveSlot(slot) ? null : slot;
     this.currentName = name;
   }
 
@@ -126,7 +129,7 @@ export class SaveManager {
 
   async importFile(file: Blob): Promise<void> {
     const raw = await readSaveFile(file);
-    this.currentName = this.loadRaw(raw);
+    this.currentName = this.loadRaw(raw, null, await this.safeList());
     this.currentSlot = null;
   }
 
@@ -139,16 +142,30 @@ export class SaveManager {
     return TEXTS.save.errors.damaged;
   }
 
-  private loadRaw(raw: unknown): string {
+  private async safeList(): Promise<SlotInfo[]> {
+    try {
+      return await listSlots();
+    } catch {
+      return [];
+    }
+  }
+
+  private loadRaw(raw: unknown, slot: string | null, slots: readonly SlotInfo[]): string {
     const data = migrate(raw);
     const sim = deserialize(data);
     this.host.apply(sim, data.camera);
+    const seconds = Math.floor(data.tick / SIM_CONFIG.ticksPerSecond);
+    this.world = worldAfterLoad(data.meta.world, slot, seconds, slots, freshWorld());
     this.host.toast(TEXTS.save.loaded(data.meta.name));
     return data.meta.name;
   }
 
   private data(name: string): SaveData {
-    return serialize(this.host.getSim(), { name, savedAt: Date.now() }, this.host.camera());
+    return serialize(
+      this.host.getSim(),
+      { name, savedAt: Date.now(), world: this.world },
+      this.host.camera(),
+    );
   }
 
   private info(slot: string, data: SaveData, auto: boolean): SlotInfo {
@@ -166,4 +183,8 @@ export class SaveManager {
     const data = this.data(name);
     await writeSlot(this.info(slot, data, auto), data);
   }
+}
+
+function freshWorld(): string {
+  return newWorldId(Date.now(), Math.random());
 }

@@ -34,6 +34,8 @@ export interface SaveMeta {
   name: string;
   /** Zeitpunkt des Speicherns (ms seit 1970). */
   savedAt: number;
+  /** Kennung der Welt: Sie bestimmt den Platz fürs automatische Speichern (fehlt in älteren Ständen). */
+  world?: string;
 }
 
 export interface SaveData {

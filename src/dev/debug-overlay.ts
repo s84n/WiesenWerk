@@ -10,7 +10,7 @@ import type { Simulation } from '../sim/simulation';
 export class DebugOverlay {
   private readonly el: HTMLDivElement;
   private readonly values: HTMLElement[] = [];
-  private visible = true;
+  private visible = false;
 
   private frames = 0;
   private tickTimeSum = 0;
@@ -35,6 +35,7 @@ export class DebugOverlay {
   constructor(parent: HTMLElement) {
     this.el = document.createElement('div');
     this.el.className = 'debug-overlay';
+    this.el.style.display = 'none'; // erst mit F3 sichtbar
     const title = document.createElement('div');
     title.className = 'debug-title';
     title.textContent = TEXTS.debug.title;

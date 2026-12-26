@@ -524,9 +524,9 @@ function buildStaticUi(ui: HTMLElement): HTMLElement {
   return column;
 }
 
-window.addEventListener('error', (e) => showErrorScreen(e.error ?? e.message));
-window.addEventListener('unhandledrejection', (e) => showErrorScreen(e.reason));
-
+// Die Fehlerkarte erscheint nur, wenn das Spiel wirklich nicht weiterlaufen kann: beim Start (hier)
+// und in der Spielschleife (`frame`). Andere Fehler, auch aus Browser-Erweiterungen, stehen nur in
+// der Browser-Konsole.
 try {
   start();
 } catch (err) {
